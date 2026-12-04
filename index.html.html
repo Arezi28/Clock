@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isfahan 24-Hour Clock</title>
+<style>
+:root { color-scheme: dark; --bg:#111827; --ocean:#006994; --fg:#e5e7eb; --muted:#9ca3af; --hour:#ffdf00; --minute:#000000; --clockCenterX:50vw; --clockCenterY:50vh; --dayStartAngle:172.5deg; --dayAngle:195deg; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; display:grid; place-items:center; background:conic-gradient(from var(--dayStartAngle) at var(--clockCenterX) var(--clockCenterY), var(--ocean) 0deg var(--dayAngle), var(--bg) var(--dayAngle) 360deg); background-attachment:fixed; color:var(--fg); font-family:system-ui,-apple-system,Segoe UI,sans-serif; padding:24px; }
+main { width:min(94vw,480px); text-align:center; }
+#calendar { color:var(--muted); margin:.15rem 0 0; letter-spacing:.04em; line-height:1.45; }
+#calendarYear { font-size:1rem; font-variant-numeric:tabular-nums; }
+#seasonDisplay { font-size:.95rem; }
+#time { font-size:2.7rem; font-variant-numeric:tabular-nums; color:var(--muted); font-weight:700; letter-spacing:.03em; }
+svg { display:block; width:min(88vw, 100%); margin:12px auto; overflow:visible; }
+footer { margin-top:14px; color:var(--muted); font-size:.8rem; }
+</style>
+</head>
+<body>
+<main>
+<div id="calendar"><div id="calendarYear"></div><div id="seasonDisplay"></div></div>
+<div id="time" aria-live="off">--:--:--</div>
+<svg id="clockSvg" viewBox="-22 -22 404 404" role="img" aria-label="24-hour clock with midnight at right, midday at left, sunrise at six, sunset at eighteen, and an hour marker">
+  <circle id="dialFace" cx="180" cy="180" r="112" fill="transparent"/>
+  <circle cx="180" cy="180" r="151" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".35"/>
+  <circle cx="180" cy="180" r="110" fill="none" stroke="currentColor" stroke-width="1" opacity=".12"/>
+  <circle cx="180" cy="180" r="69" fill="none" stroke="currentColor" stroke-width="1" opacity=".22"/>
+  <g id="ticks"></g><g id="labels"></g><g id="minuteTicks"></g><g id="minuteLabels"></g>
+  <g fill="currentColor" opacity=".72" font-size="10" font-weight="600" text-anchor="middle" dominant-baseline="middle">
+    <text id="sunsetLabel" x="180" y="10">SUNSET</text>
+    <text id="sunriseLabel" x="180" y="350">SUNRISE</text>
+    <text x="-7" y="184">MIDDAY</text>
+    <text x="367" y="184">MIDNIGHT</text>
+  </g>
+  <g id="hourArrow" transform="rotate(0 180 180)">
+    <rect x="174" y="17" width="12" height="5" rx="2.5" fill="currentColor" transform="rotate(90 180 19.5)"/>
+  </g>
+  <line id="minuteOutline" x1="180" y1="180" x2="180" y2="111" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+  <line id="minuteHand" x1="180" y1="180" x2="180" y2="111" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
+  <line id="secondOutline" x1="180" y1="180" x2="180" y2="111" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+  <line id="secondHand" x1="180" y1="180" x2="180" y2="111" stroke="#000000" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="180" cy="180" r="5" fill="currentColor"/>
+</svg>
+<footer>Isfahan · Iran Standard Time</footer>
+</main>
+<script>
+const ticks=document.getElementById('ticks'), labels=document.getElementById('labels');
+const minuteTicks=document.getElementById('minuteTicks'), minuteLabels=document.getElementById('minuteLabels');
+for(let h=0;h<24;h++){
+  const a=h*Math.PI/12;
+  const x1=180+110*Math.cos(a), y1=180+110*Math.sin(a);
+  const x2=180+119*Math.cos(a), y2=180+119*Math.sin(a);
+  const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+  line.setAttribute('x1',x1);line.setAttribute('y1',y1);line.setAttribute('x2',x2);line.setAttribute('y2',y2);
+  line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width',h%3===0?2:1);line.setAttribute('opacity','.45');ticks.appendChild(line);
+  const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+  t.setAttribute('x',180+132*Math.cos(a));t.setAttribute('y',180+132*Math.sin(a));t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','central');t.setAttribute('font-size',h%3===0?14:11);t.setAttribute('font-weight',h%3===0?'600':'400');t.setAttribute('fill','currentColor');t.textContent=String(h).padStart(2,'0');labels.appendChild(t);
+}
+// Interior minute scale: 00 at top, 15 right, 30 bottom, 45 left.
+for(let minute=0;minute<60;minute+=5){
+  const a=minute*Math.PI/30-Math.PI/2;
+  const major=minute%15===0;
+  const inner=60;
+  const x1=180+inner*Math.cos(a), y1=180+inner*Math.sin(a);
+  const x2=180+69*Math.cos(a), y2=180+69*Math.sin(a);
+  const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+  line.setAttribute('x1',x1);line.setAttribute('y1',y1);line.setAttribute('x2',x2);line.setAttribute('y2',y2);
+  line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width',major?2:1);line.setAttribute('opacity','.65');minuteTicks.appendChild(line);
+  if(major){
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',180+49*Math.cos(a));t.setAttribute('y',180+49*Math.sin(a));
+    t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','central');
+    t.setAttribute('font-size','9');t.setAttribute('font-weight','600');t.setAttribute('fill','currentColor');
+    t.textContent=String(minute).padStart(2,'0');minuteLabels.appendChild(t);
+  }
+}
+function hand(id,angle,length){
+ const x=180+length*Math.sin(angle), y=180-length*Math.cos(angle);
+ const el=document.getElementById(id);el.setAttribute('x2',x);el.setAttribute('y2',y);
+ const outline=document.getElementById(id==='minuteHand'?'minuteOutline':id==='secondHand'?'secondOutline':null);
+ if(outline){outline.setAttribute('x2',x);outline.setAttribute('y2',y);}
+}
+function alignBackgroundCenter(){
+ const rect=document.getElementById('clockSvg').getBoundingClientRect();
+ const centerX=rect.left+rect.width/2;
+ const centerY=rect.top+rect.height/2;
+ document.documentElement.style.setProperty('--clockCenterX', `${centerX}px`);
+ document.documentElement.style.setProperty('--clockCenterY', `${centerY}px`);
+}
+
+// NOAA-style sunrise/sunset calculation for Isfahan (32.6546° N, 51.6680° E).
+// Returns local Tehran clock hours; Iran uses UTC+03:30 year-round.
+function isfahanSunTimes(year,month,day){
+ const latitude=32.6546, longitude=51.6680, zenith=90.833, utcOffset=3.5;
+ const date= new Date(Date.UTC(year,month-1,day));
+ const start=Date.UTC(year,0,0);
+ const dayOfYear=Math.floor((date.getTime()-start)/86400000);
+ const radians=deg=>deg*Math.PI/180;
+ const degrees=rad=>rad*180/Math.PI;
+ const normalize=value=>((value%360)+360)%360;
+ function calculate(isSunrise){
+  const longitudeHour=longitude/15;
+  const approximateTime=dayOfYear+((isSunrise?6:18)-longitudeHour)/24;
+  const meanAnomaly=0.9856*approximateTime-3.289;
+  const trueLongitude=normalize(meanAnomaly+1.916*Math.sin(radians(meanAnomaly))
+    +0.020*Math.sin(2*radians(meanAnomaly))+282.634);
+  let rightAscension=normalize(degrees(Math.atan(0.91764*Math.tan(radians(trueLongitude)))));
+  rightAscension+=(Math.floor(trueLongitude/90)*90)-(Math.floor(rightAscension/90)*90);
+  rightAscension/=15;
+  const sinDeclination=0.39782*Math.sin(radians(trueLongitude));
+  const cosDeclination=Math.cos(Math.asin(sinDeclination));
+  const cosHourAngle=(Math.cos(radians(zenith))-sinDeclination*Math.sin(radians(latitude)))
+    /(cosDeclination*Math.cos(radians(latitude)));
+  if(cosHourAngle>1||cosHourAngle< -1) return NaN;
+  const hourAngle=(isSunrise?360-degrees(Math.acos(cosHourAngle)):degrees(Math.acos(cosHourAngle)))/15;
+  const localMeanTime=hourAngle+rightAscension-0.06571*approximateTime-6.622;
+  const utcTime=((localMeanTime-longitudeHour)%24+24)%24;
+  return (utcTime+utcOffset)%24;
+ }
+ return {sunrise:calculate(true),sunset:calculate(false)};
+}
+function update(){
+  const now=new Date();
+  const parts=new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',second:'2-digit',
+    hourCycle:'h23'
+  }).formatToParts(now);
+  const p={};for(const part of parts)p[part.type]=part.value;
+  const h=Number(p.hour),m=Number(p.minute),s=Number(p.second);
+  const gregorianParts=new Intl.DateTimeFormat('en-US',{
+    timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(now);
+  const gp={};for(const part of gregorianParts)gp[part.type]=part.value;
+  const sun=isfahanSunTimes(Number(gp.year),Number(gp.month),Number(gp.day));
+  if(Number.isFinite(sun.sunrise)&&Number.isFinite(sun.sunset)){
+    const dayStart=(sun.sunrise-0.5+24)%24;
+    const dayEnd=(sun.sunset+0.5)%24;
+    const dayLength=(dayEnd-dayStart+24)%24;
+    const startAngle=90+dayStart*15;
+    const endAngle=90+dayEnd*15;
+    document.documentElement.style.setProperty('--dayStartAngle',`${startAngle}deg`);
+    document.documentElement.style.setProperty('--dayAngle',`${dayLength*15}deg`);
+
+    // Center each sunrise/sunset label directly on its matching background boundary.
+    const placeBoundaryLabel=(id,angle)=>{
+      const radians=angle*Math.PI/180;
+      const radius=169;
+      const label=document.getElementById(id);
+      label.setAttribute('x',180+radius*Math.sin(radians));
+      label.setAttribute('y',180-radius*Math.cos(radians));
+    };
+    placeBoundaryLabel('sunriseLabel',startAngle);
+    placeBoundaryLabel('sunsetLabel',endAngle);
+  }
+
+  document.getElementById('time').textContent=
+    `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+  // Persian Solar Hijri calendar, with the requested 550 BCE epoch:
+  // add 1170 to the Persian year so the contemporary year is 2575 AF.
+  const persianParts=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{
+    timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(now);
+  const pp={};for(const part of persianParts)pp[part.type]=part.value;
+  const afYear=Number(pp.year)+1170;
+  document.getElementById('calendarYear').textContent=`${String(afYear).padStart(4,'0')} AF`;
+
+  const month=Number(pp.month), day=Number(pp.day);
+  const seasons=[
+    {name:'Spring',letter:'ب',start:1},
+    {name:'Summer',letter:'ت',start:4},
+    {name:'Fall',letter:'پ',start:7},
+    {name:'Winter',letter:'ز',start:10}
+  ];
+  const season=seasons[Math.floor((month-1)/3)];
+  const monthLengths=[31,31,31,31,31,31,30,30,30,30,30,29];
+  let daysIntoSeason=day;
+  for(let mo=season.start;mo<month;mo++) daysIntoSeason+=monthLengths[mo-1];
+  document.getElementById('seasonDisplay').textContent=`${season.name} ${daysIntoSeason}`;
+
+  // 00 is at right, 06 at bottom, 12 at left, and 18 at top.
+  const decimalHours=h+m/60+s/3600;
+  const angle=90+(decimalHours/24)*360;
+  document.getElementById('hourArrow').setAttribute('transform',`rotate(${angle} 180 180)`);
+
+  hand('minuteHand',((m+s/60)/60)*2*Math.PI,46.55);
+  hand('secondHand',(s/60)*2*Math.PI,69);
+}
+alignBackgroundCenter();window.addEventListener('resize',alignBackgroundCenter);window.addEventListener('scroll',alignBackgroundCenter,{passive:true});
+update();setInterval(update,1000);
+</script>
+</body>
+</html>
